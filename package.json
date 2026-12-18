@@ -2,7 +2,7 @@
   "name": "CobblrSH",
   "displayName": "CobblrSyntaxHighlighting",
   "description": "Fully featured syntax highlighting for my custom language Cobblr, based on rust, haskell/ocaml, and some c# isms.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "publisher": "Kenneth-Chase-Harmer",
   "repository": {
     "type": "git",

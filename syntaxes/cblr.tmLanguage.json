@@ -3,87 +3,311 @@
   "name": "Cobblr",
   "scopeName": "source.cblr",
   "patterns": [
-    {
-      "include": "#comments"
-    },
-    {
-      "include": "#strings"
-    },
-    {
-      "include": "#keywords"
-    },
-    {
-      "include": "#constants"
-    },
-    {
-      "include": "#types"
-    },
-    {
-      "include": "#functions"
-    },
-    {
-      "include": "#numbers"
-    },
-    {
-      "include": "#operators"
-    },
-    {
-      "include": "#punctuation"
-    },
-    {
-      "include": "#identifiers"
-    }
+    { "include": "#comments" },
+    { "include": "#attributes" },
+    { "include": "#format-strings" },
+    { "include": "#strings" },
+    { "include": "#chars" },
+    { "include": "#declarations" },
+    { "include": "#keywords" },
+    { "include": "#constants" },
+    { "include": "#types" },
+    { "include": "#functions" },
+    { "include": "#numbers" },
+    { "include": "#operators" },
+    { "include": "#punctuation" },
+    { "include": "#identifiers" }
   ],
   "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.line.double-slash.cblr",
+          "match": "//.*$"
+        },
+        {
+          "comment": "`#` starts a comment, except for the `#derive` attribute.",
+          "name": "comment.line.number-sign.cblr",
+          "match": "#(?!derive(?![A-Za-z0-9_])).*$"
+        }
+      ]
+    },
+    "attributes": {
+      "patterns": [
+        {
+          "name": "meta.attribute.derive.cblr",
+          "begin": "(#derive)(?![A-Za-z0-9_])\\s*(\\()",
+          "beginCaptures": {
+            "1": { "name": "keyword.other.special.cblr" },
+            "2": { "name": "punctuation.section.parens.cblr" }
+          },
+          "end": "\\)",
+          "endCaptures": {
+            "0": { "name": "punctuation.section.parens.cblr" }
+          },
+          "patterns": [
+            { "include": "#comments" },
+            {
+              "name": "support.type.trait.cblr",
+              "match": "\\b(Copy|Clone|PartialEq|Debug)\\b"
+            },
+            { "include": "#punctuation" },
+            { "include": "#identifiers" }
+          ]
+        },
+        {
+          "name": "keyword.other.special.cblr",
+          "match": "#derive(?![A-Za-z0-9_])"
+        }
+      ]
+    },
+    "format-strings": {
+      "comment": "Only the first argument of the print functions is a format string.",
+      "patterns": [
+        {
+          "begin": "(?<!\\.)\\b(print|println|eprint|eprintln)\\s*(\\()\\s*(?=\")",
+          "beginCaptures": {
+            "1": { "name": "support.function.builtin.cblr" },
+            "2": { "name": "punctuation.section.parens.cblr" }
+          },
+          "end": "(?<=\")|$",
+          "patterns": [
+            {
+              "name": "string.quoted.double.format.cblr",
+              "begin": "\"",
+              "end": "\"|$",
+              "patterns": [
+                { "include": "#escapes" },
+                {
+                  "name": "constant.character.escape.brace.cblr",
+                  "match": "\\{\\{|\\}\\}"
+                },
+                {
+                  "name": "constant.other.placeholder.cblr",
+                  "match": "\\{\\}"
+                },
+                {
+                  "name": "invalid.illegal.placeholder.cblr",
+                  "match": "\\{[^{}\"\\\\]*\\}|[{}]"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.cblr",
+          "begin": "\"",
+          "end": "\"|$",
+          "patterns": [
+            { "include": "#escapes" }
+          ]
+        }
+      ]
+    },
+    "chars": {
+      "patterns": [
+        {
+          "name": "string.quoted.single.cblr",
+          "match": "'(?:[^'\\\\]|(\\\\[ntr0\\\\\"']))'",
+          "captures": {
+            "1": { "name": "constant.character.escape.cblr" }
+          }
+        },
+        {
+          "comment": "Empty, longer than one character, or with an unknown escape.",
+          "name": "invalid.illegal.char.cblr",
+          "match": "'(?:[^'\\\\]|\\\\.)*'"
+        }
+      ]
+    },
+    "escapes": {
+      "patterns": [
+        {
+          "name": "constant.character.escape.cblr",
+          "match": "\\\\[ntr0\\\\\"']"
+        },
+        {
+          "name": "invalid.illegal.escape.cblr",
+          "match": "\\\\."
+        }
+      ]
+    },
+    "declarations": {
+      "patterns": [
+        {
+          "match": "\\b(fn)\\s+([a-zA-Z_][a-zA-Z0-9_]*)",
+          "captures": {
+            "1": { "name": "keyword.declaration.cblr" },
+            "2": { "name": "entity.name.function.cblr" }
+          }
+        },
+        {
+          "match": "\\b(struct|enum|trait)\\s+([a-zA-Z_][a-zA-Z0-9_]*)",
+          "captures": {
+            "1": { "name": "keyword.declaration.cblr" },
+            "2": { "name": "entity.name.type.cblr" }
+          }
+        },
+        {
+          "match": "\\b(mod)\\s+([a-zA-Z_][a-zA-Z0-9_]*)",
+          "captures": {
+            "1": { "name": "keyword.declaration.cblr" },
+            "2": { "name": "entity.name.namespace.cblr" }
+          }
+        }
+      ]
+    },
     "keywords": {
       "patterns": [
         {
           "name": "keyword.control.cblr",
-          "match": "\\b(if|else|while|for|loop|return|break|continue|end)\\b"
+          "match": "\\b(if|else|match|while|for|in|loop|return|break|continue|end)\\b"
         },
         {
           "name": "keyword.declaration.cblr",
-          "match": "\\b(let|mut|fn|struct|enum|impl|trait|use|import|as|in)\\b"
+          "match": "\\b(let|mut|fn|struct|enum|impl|trait|mod|use|import|pub|extern|move)\\b"
         },
         {
           "name": "keyword.threading.cblr",
           "match": "\\b(async|await)\\b"
         },
         {
-          "name": "keyword.expressions.cblr",
-          "match": "\\b(match|some|none|Ok|Err|true|false)\\b"
+          "name": "keyword.operator.cast.cblr",
+          "match": "\\bas\\b"
         },
         {
-          "name": "keyword.other.special.cblr",
-          "match": "#derive"
+          "name": "variable.language.cblr",
+          "match": "\\b(self|super|crate|_)\\b"
+        }
+      ]
+    },
+    "constants": {
+      "patterns": [
+        {
+          "name": "constant.language.boolean.cblr",
+          "match": "\\b(true|false)\\b"
+        },
+        {
+          "name": "support.constant.cblr",
+          "match": "\\b(Some|None|Ok|Err)\\b"
+        }
+      ]
+    },
+    "types": {
+      "patterns": [
+        {
+          "name": "storage.type.cblr",
+          "match": "\\b(int|i32|i64|f32|f64|bool|char|String|BStr|Self)\\b"
+        },
+        {
+          "name": "support.type.cblr",
+          "match": "\\b(Vec|Option|Result|Future|JoinHandle)\\b"
+        },
+        {
+          "comment": "By convention: MAX_SIZE is a constant, Point a type.",
+          "name": "variable.other.constant.cblr",
+          "match": "\\b[A-Z][A-Z0-9_]+\\b"
+        },
+        {
+          "name": "entity.name.type.cblr",
+          "match": "\\b[A-Z][a-zA-Z0-9_]*\\b"
+        }
+      ]
+    },
+    "functions": {
+      "patterns": [
+        {
+          "name": "support.function.builtin.cblr",
+          "match": "(?<!\\.)\\b(print|println|eprint|eprintln|spawn)\\b(?=\\s*\\()"
+        },
+        {
+          "name": "entity.name.function.cblr",
+          "match": "\\b[a-zA-Z_][a-zA-Z0-9_]*\\b(?=\\s*\\()"
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "comment": "Tuple indexes: `t.0.1` is two of them, not an index of 0.1.",
+          "match": "(?<!\\.)(\\.)([0-9]+)(?:(\\.)([0-9]+))?(?![0-9eE])",
+          "captures": {
+            "1": { "name": "keyword.operator.access.cblr" },
+            "2": { "name": "constant.numeric.integer.cblr" },
+            "3": { "name": "keyword.operator.access.cblr" },
+            "4": { "name": "constant.numeric.integer.cblr" }
+          }
+        },
+        {
+          "name": "constant.numeric.float.cblr",
+          "match": "[0-9]+\\.[0-9]+([eE][+-]?[0-9]+)?|[0-9]+[eE][+-]?[0-9]+"
+        },
+        {
+          "name": "constant.numeric.integer.cblr",
+          "match": "[0-9]+"
         }
       ]
     },
     "operators": {
+      "comment": "Longer operators come before those they start with.",
       "patterns": [
+        {
+          "comment": "`<-` only builds a struct before `(`; `a<-1` is `a < -1`.",
+          "name": "keyword.operator.functional.cblr",
+          "match": "\\|>|->|=>|<-(?=\\s*(\\(|$))"
+        },
+        {
+          "name": "keyword.operator.range.cblr",
+          "match": "\\.\\.=|\\.\\."
+        },
+        {
+          "name": "keyword.operator.comparison.cblr",
+          "match": "==|!=|<=|>="
+        },
         {
           "name": "keyword.operator.logical.cblr",
           "match": "&&|\\|\\||!"
         },
         {
-          "name": "keyword.operator.comparison.cblr",
-          "match": "==|!=|<=|>=|<|>"
+          "name": "keyword.operator.assignment.compound.cblr",
+          "match": "\\+=|-=|\\*=|/=|%="
         },
         {
           "name": "keyword.operator.assignment.cblr",
           "match": "="
         },
         {
+          "name": "keyword.operator.concat.cblr",
+          "match": "\\+\\+"
+        },
+        {
           "name": "keyword.operator.arithmetic.cblr",
-          "match": "\\+\\+|\\+|\\-|\\*|/"
+          "match": "[+\\-*/%]"
         },
         {
-          "name": "keyword.operator.functional.cblr",
-          "match": "\\|>|->|<-|=>"
+          "comment": "`>>` may also close nested generics, so it is left to the rule below.",
+          "name": "keyword.operator.bitwise.cblr",
+          "match": "<<|[&|^]"
         },
         {
-          "name": "keyword.operator.misc.cblr",
-          "match": "::|\\.\\.|\\.|\\||\\^"
+          "name": "keyword.operator.comparison.cblr",
+          "match": "[<>]"
+        },
+        {
+          "name": "keyword.operator.try.cblr",
+          "match": "\\?"
+        },
+        {
+          "name": "keyword.operator.path.cblr",
+          "match": "::"
+        },
+        {
+          "name": "keyword.operator.access.cblr",
+          "match": "\\."
         }
       ]
     },
@@ -111,99 +335,11 @@
         }
       ]
     },
-    "numbers": {
-      "patterns": [
-        {
-          "name": "constant.numeric.float.cblr",
-          "match": "\\b[0-9]+\\.[0-9]+\\b"
-        },
-        {
-          "name": "constant.numeric.integer.cblr",
-          "match": "\\b[0-9]+\\b"
-        }
-      ]
-    },
-    "strings": {
-      "patterns": [
-        {
-          "name": "string.quoted.double.interpolation.cblr",
-          "begin": "\"",
-          "end": "\"",
-          "patterns": [
-            {
-              "name": "constant.character.escape.cblr",
-              "match": "\\\\."
-            },
-            {
-              "name": "punctuation.section.interpolation.cblr",
-              "begin": "\\{",
-              "beginCaptures": {
-                "0": {
-                  "name": "punctuation.definition.template-expression.begin.cblr"
-                }
-              },
-              "end": "\\}",
-              "endCaptures": {
-                "0": {
-                  "name": "punctuation.definition.template-expression.end.cblr"
-                }
-              },
-              "patterns": [
-                {
-                  "include": "$self"
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    "types": {
-      "patterns": [
-        {
-          "name": "storage.type.cblr",
-          "match": "\\b(String|Bool|Char|Self|i32|f32|u32|u8|u64|f64|i64)\\b"
-        }
-      ]
-    },
     "identifiers": {
       "patterns": [
         {
           "name": "variable.other.cblr",
           "match": "\\b[a-zA-Z_][a-zA-Z0-9_]*\\b"
-        }
-      ]
-    },
-    "comments": {
-      "patterns": [
-        {
-          "name": "comment.line.double-slash.cblr",
-          "match": "//.*$"
-        },
-        {
-          "name": "comment.block.cblr",
-          "begin": "/\\*",
-          "end": "\\*/"
-        }
-      ]
-    },
-    "functions": {
-      "patterns": [
-        {
-          "match": "\\b([a-zA-Z_][a-zA-Z0-9_]*)\\s*(?=\\()",
-          "name": "entity.name.function.cblr"
-        }
-      ]
-    },
-    "constants": {
-      "patterns": [
-        {
-          "match": "\\b(Some|Ok|Err)\\b(?=\\()",
-          "name": "support.constant.cblr"
-        },
-        {
-          "match": "\\b(Some|None|Ok|Err|true|false)\\b",
-          "name": "support.constant.cblr"
         }
       ]
     }

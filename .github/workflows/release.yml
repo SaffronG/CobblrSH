@@ -1,0 +1,80 @@
+# Packages the extension on every push, and publishes a release for a version tag:
+#
+#     git tag v1.1.0
+#     git push origin v1.1.0
+#
+# The tag must match the version in package.json, and CHANGELOG.md must have a
+# section for it, which becomes the release notes.
+name: Release
+
+on:
+  push:
+    branches: [Master]
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  pull_request:
+    branches: [Master]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - name: Check the version
+        run: |
+          version=$(jq -er .version package.json)
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME but package.json has version $version"
+            exit 1
+          fi
+      - name: Check the grammar is valid JSON
+        run: jq empty syntaxes/*.json
+      - name: Write the release notes
+        run: |
+          mkdir dist release-notes
+          awk -v heading="## [$VERSION]" '
+            index($0, "## [") == 1 { found = index($0, heading) == 1; next }
+            found
+          ' CHANGELOG.md > release-notes/notes.md
+          if ! grep -q '[^[:space:]]' release-notes/notes.md; then
+            echo "::error::CHANGELOG.md has no section for $VERSION"
+            exit 1
+          fi
+      - name: Package
+        run: |
+          npx --yes @vscode/vsce@4 package --skip-license -o "dist/CobblrSH-$VERSION.vsix"
+          # The same file under a fixed name, for links to the latest release.
+          cp "dist/CobblrSH-$VERSION.vsix" dist/CobblrSH.vsix
+          unzip -l dist/CobblrSH.vsix
+      - uses: actions/upload-artifact@v7
+        with: { name: extension, path: dist/, if-no-files-found: error }
+      - uses: actions/upload-artifact@v7
+        with: { name: release-notes, path: release-notes/, if-no-files-found: error }
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { name: extension, path: dist }
+      - uses: actions/download-artifact@v8
+        with: { name: release-notes, path: release-notes }
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag \
+            --title "CobblrSH $GITHUB_REF_NAME" --notes-file release-notes/notes.md
